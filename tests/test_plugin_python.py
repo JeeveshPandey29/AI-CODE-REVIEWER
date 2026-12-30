@@ -65,3 +65,21 @@ def route():
     )
     report = run_review(tmp_path, ReviewerConfig(), registry=_python_registry())
     assert any(f.cwe == "CWE-78" and f.line == 5 for f in report.findings)
+
+
+def test_python_subprocess_safe_env_not_flagged_as_taint(tmp_path: Path) -> None:
+    (tmp_path / "safe_git.py").write_text(
+        """import os
+import subprocess
+
+def run_git():
+    env = os.environ.copy()
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    cmd = ["git", "status"]
+    return subprocess.run(cmd, env=env, shell=False, capture_output=True)
+""",
+        encoding="utf-8",
+    )
+    report = run_review(tmp_path, ReviewerConfig(), registry=_python_registry())
+    taint_hits = [f for f in report.findings if "python-taint" in f.source]
+    assert taint_hits == []

@@ -408,8 +408,13 @@ class PythonPlugin(LanguagePlugin):
                             continue
 
                     # Trace direct source or tainted variable into sink arguments
-                    # For open/send_file/requests/urlopen check first arg; otherwise check full args
-                    check_text = _first_arg_text(node) if cwe in ("CWE-22", "CWE-918", "CWE-89") else args_text
+                    # For open/send_file/requests/urlopen/SQL/subprocess check ONLY the first arg
+                    # so safe env=os.environ.copy() or cwd= kwargs don't falsely taint a static command list!
+                    check_text = (
+                        _first_arg_text(node)
+                        if (cwe in ("CWE-22", "CWE-918", "CWE-89") or sink_key.startswith("subprocess."))
+                        else args_text
+                    )
                     if not check_text:
                         continue
                     if _is_safe_sanitizer_call(check_text) and cwe not in ("CWE-89",):

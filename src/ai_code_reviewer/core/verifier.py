@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ai_code_reviewer.core.discovery import is_within_root
 from ai_code_reviewer.core.owasp import cwe_to_owasp, normalize_cwe
+from ai_code_reviewer.core.secrets import redact_secrets
 from ai_code_reviewer.models import Finding, SkippedItem
 
 
@@ -102,11 +103,19 @@ def verify_and_normalize_findings(
 
         cwe = normalize_cwe(f.cwe)
         owasp = f.owasp or cwe_to_owasp(cwe)
+        description = f.description
+
+        # Never leak raw secrets through third-party scanners like Bandit B105/B106/B107
+        if cwe in ("CWE-259", "CWE-798", "CWE-321") or f.rule_id in ("bandit-B105", "bandit-B106", "bandit-B107"):
+            if f.source != "secrets" and f.rule_id != "sql-hardcoded-db-password":
+                evidence, _ = redact_secrets(evidence)
+                description, _ = redact_secrets(description)
 
         updated = f.model_copy(
             update={
                 "file": norm_path,
                 "end_line": end_line,
+                "description": description,
                 "evidence": evidence,
                 "evidence_verified": evidence_ok,
                 "cwe": cwe,
