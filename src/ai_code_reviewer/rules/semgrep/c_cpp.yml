@@ -1,0 +1,25 @@
+rules:
+  - id: c-gets
+    languages: [c, cpp]
+    severity: ERROR
+    message: gets() is always vulnerable to buffer overflow and removed in C11. Use fgets().
+    pattern: gets(...)
+    metadata:
+      cwe: "CWE-120"
+      confidence: HIGH
+  - id: c-strcpy
+    languages: [c, cpp]
+    severity: WARNING
+    message: strcpy() performs no bounds checking. Use snprintf() or bounded copy.
+    pattern: strcpy($DST, $SRC)
+    metadata:
+      cwe: "CWE-120"
+      confidence: MEDIUM
+  - id: c-system
+    languages: [c, cpp]
+    severity: ERROR
+    message: system() invokes a shell and risks OS command injection.
+    pattern: system($CMD)
+    metadata:
+      cwe: "CWE-78"
+      confidence: HIGH

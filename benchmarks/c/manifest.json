@@ -1,0 +1,15 @@
+{
+  "language": "c",
+  "vulnerable_cases": [
+    {"id": "c-gets", "file": "vulnerable/vuln.c", "line": 7, "cwe": "CWE-120", "cwe_aliases": ["CWE-242"]},
+    {"id": "c-strcpy", "file": "vulnerable/vuln.c", "line": 12, "cwe": "CWE-120"},
+    {"id": "c-fmt", "file": "vulnerable/vuln.c", "line": 17, "cwe": "CWE-134"},
+    {"id": "c-sprintf", "file": "vulnerable/vuln.c", "line": 22, "cwe": "CWE-120", "cwe_aliases": ["CWE-134"]},
+    {"id": "c-system", "file": "vulnerable/vuln.c", "line": 23, "cwe": "CWE-78"},
+    {"id": "c-fopen", "file": "vulnerable/vuln.c", "line": 28, "cwe": "CWE-22"},
+    {"id": "c-sqli-sprintf", "file": "vulnerable/vuln.c", "line": 33, "cwe": "CWE-89"}
+  ],
+  "safe_files": [
+    "safe/safe.c"
+  ]
+}

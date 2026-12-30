@@ -1,0 +1,71 @@
+# AI Code Reviewer configuration example
+# All paths are relative to the scan target root.
+
+scan:
+  languages: []  # Empty = auto-detect all supported languages
+  exclude_dirs:
+    - .git
+    - .venv
+    - venv
+    - node_modules
+    - __pycache__
+    - dist
+    - build
+    - bin
+    - obj
+    - target
+    - .mypy_cache
+    - .pytest_cache
+  max_file_size_bytes: 1048576  # 1 MiB
+  follow_symlinks: false
+
+scanners:
+  semgrep:
+    enabled: true
+    config: null  # null = use bundled local rules only (offline-safe); or e.g. "p/security-audit"
+    timeout_seconds: 120
+  bandit:
+    enabled: true
+    timeout_seconds: 60
+  cppcheck:
+    enabled: true
+    timeout_seconds: 120
+  flawfinder:
+    enabled: true
+    timeout_seconds: 60
+    min_level: 1
+  dotnet_analyzers:
+    # Requires building reviewed code (`dotnet build`)!
+    # Disabled by default for safety. Never enable on untrusted code.
+    enabled: false
+    allow_build: false
+    timeout_seconds: 180
+  eslint_security:
+    enabled: true
+    timeout_seconds: 90
+  secrets:
+    enabled: true
+    min_entropy: 3.5
+  taint:
+    enabled: true
+  embedded_sql:
+    enabled: true
+
+llm:
+  enabled: false
+  provider: ollama  # "ollama", "openai_compat", "anthropic", or "gemini"
+  model: qwen2.5-coder:7b
+  base_url: http://localhost:11434
+  api_key_env: null  # e.g. "OPENAI_API_KEY" for cloud providers
+  redact_secrets: true  # Always enforced true for cloud providers
+  context_lines: 12
+  timeout_seconds: 60
+  max_findings: 50
+
+report:
+  formats:
+    - json
+    - markdown
+  min_severity: info  # info, low, medium, high, critical
+  include_false_positives: false
+  output_dir: null  # null = stdout (single format) or caller-provided path

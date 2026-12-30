@@ -1,0 +1,18 @@
+{
+  "language": "javascript",
+  "vulnerable_cases": [
+    {"id": "js-secret-gh", "file": "vulnerable/app_vuln.js", "line": 5, "cwe": "CWE-798"},
+    {"id": "js-sqli-template", "file": "vulnerable/app_vuln.js", "line": 9, "cwe": "CWE-89"},
+    {"id": "js-cmdi-exec", "file": "vulnerable/app_vuln.js", "line": 14, "cwe": "CWE-78"},
+    {"id": "js-eval", "file": "vulnerable/app_vuln.js", "line": 18, "cwe": "CWE-95", "cwe_aliases": ["CWE-94"]},
+    {"id": "js-dom-xss", "file": "vulnerable/app_vuln.js", "line": 23, "cwe": "CWE-79"},
+    {"id": "js-path-traversal", "file": "vulnerable/app_vuln.js", "line": 28, "cwe": "CWE-22"},
+    {"id": "js-ssrf-fetch", "file": "vulnerable/app_vuln.js", "line": 33, "cwe": "CWE-918"},
+    {"id": "js-weak-md5", "file": "vulnerable/app_vuln.js", "line": 37, "cwe": "CWE-328", "cwe_aliases": ["CWE-327"]},
+    {"id": "js-proto-pollution", "file": "vulnerable/app_vuln.js", "line": 41, "cwe": "CWE-1321"},
+    {"id": "js-open-redirect", "file": "vulnerable/app_vuln.js", "line": 45, "cwe": "CWE-601"}
+  ],
+  "safe_files": [
+    "safe/app_safe.js"
+  ]
+}

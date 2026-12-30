@@ -1,0 +1,41 @@
+rules:
+  - id: js-eval-dynamic
+    languages: [javascript]
+    severity: ERROR
+    message: Dynamic eval() execution can lead to arbitrary code execution.
+    pattern: eval($X)
+    metadata:
+      cwe: "CWE-95"
+      confidence: HIGH
+  - id: js-child-process-exec
+    languages: [javascript]
+    severity: ERROR
+    message: child_process.exec() invokes a shell and risks OS command injection. Use execFile() or spawn().
+    pattern: child_process.exec($CMD, ...)
+    metadata:
+      cwe: "CWE-78"
+      confidence: HIGH
+  - id: js-innerhtml-assign
+    languages: [javascript]
+    severity: ERROR
+    message: Direct innerHTML assignment risks DOM XSS. Use textContent or sanitize with DOMPurify.
+    pattern: $EL.innerHTML = $VAL
+    metadata:
+      cwe: "CWE-79"
+      confidence: MEDIUM
+  - id: js-sql-template
+    languages: [javascript]
+    severity: ERROR
+    message: SQL query built with a template literal risks SQL injection. Use parameterized queries.
+    pattern-regex: "(?i)query\\s*\\(\\s*`[^`]*\\b(SELECT|INSERT|UPDATE|DELETE|DROP)\\b[^`]*\\$\\{"
+    metadata:
+      cwe: "CWE-89"
+      confidence: HIGH
+  - id: js-weak-hash-md5
+    languages: [javascript]
+    severity: WARNING
+    message: MD5/SHA-1 is cryptographically weak. Use sha256 or argon2/scrypt/bcrypt for passwords.
+    pattern-regex: "createHash\\s*\\(\\s*['\"`](?:md5|sha1)['\"`]\\s*\\)"
+    metadata:
+      cwe: "CWE-328"
+      confidence: HIGH

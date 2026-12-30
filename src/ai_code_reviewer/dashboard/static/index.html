@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Code Reviewer</title>
+<style>
+  :root, [data-theme="dark"] {
+    --bg: #09090b;
+    --sidebar: #0e0e11;
+    --panel: #141418;
+    --panel-alt: #1a1a20;
+    --input: #0b0b0e;
+    --border: #27272f;
+    --text: #f4f4f5;
+    --muted: #a1a1aa;
+    --accent: #6366f1;
+    --accent-hover: #818cf8;
+    --accent-soft: rgba(99, 102, 241, 0.14);
+    --emerald: #10b981;
+    --emerald-soft: rgba(16, 185, 129, 0.12);
+    --crit: #ef4444;
+    --high: #f97316;
+    --med: #eab308;
+    --low: #3b82f6;
+    --info: #71717a;
+    --code-bg: #09090c;
+  }
+  [data-theme="light"] {
+    --bg: #f6f7f9;
+    --sidebar: #ffffff;
+    --panel: #ffffff;
+    --panel-alt: #f1f5f9;
+    --input: #f8fafc;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --accent-soft: rgba(79, 70, 229, 0.10);
+    --emerald: #059669;
+    --emerald-soft: rgba(5, 150, 105, 0.10);
+    --code-bg: #f8fafc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg); color: var(--text); display: flex; min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  aside {
+    width: 236px; flex-shrink: 0; background: var(--sidebar); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 1.15rem 0.8rem; gap: 0.25rem;
+  }
+  .brand {
+    font-weight: 700; font-size: 0.98rem; letter-spacing: -0.02em;
+    padding: 0.25rem 0.55rem 1.05rem; display: flex; align-items: center; gap: 0.55rem;
+  }
+  .brand-mark {
+    width: 26px; height: 26px; border-radius: 7px; background: var(--accent);
+    display: grid; place-items: center; color: #fff; font-size: 0.8rem; font-weight: 800;
+  }
+  .nav-btn {
+    border: 0; background: transparent; color: var(--muted); text-align: left;
+    padding: 0.56rem 0.7rem; border-radius: 8px; cursor: pointer; font-size: 0.87rem; font-weight: 500;
+    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    transition: background 0.12s, color 0.12s;
+  }
+  .nav-btn:hover { background: var(--panel-alt); color: var(--text); }
+  .nav-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .pill {
+    font-size: 0.7rem; background: var(--panel-alt); border: 1px solid var(--border);
+    padding: 0.06rem 0.45rem; border-radius: 999px; color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .sidebar-footer {
+    margin-top: auto; border-top: 1px solid var(--border); padding-top: 0.8rem;
+    display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.78rem; color: var(--muted);
+  }
+  .dot-row { display: flex; align-items: center; gap: 0.45rem; padding: 0 0.45rem; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--info); flex-shrink: 0; }
+  .dot.on { background: var(--emerald); }
+  main { flex: 1; min-width: 0; padding: 1.75rem 2.1rem; max-width: 1240px; }
+  header.topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    flex-wrap: wrap; margin-bottom: 1.5rem;
+  }
+  h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.025em; }
+  h2 { margin: 0 0 0.75rem; font-size: 0.95rem; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 0.85rem; margin-top: 0.18rem; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 1.25rem 1.35rem; margin-bottom: 1rem;
+  }
+  .tabs {
+    display: inline-flex; gap: 0.25rem; background: var(--input); padding: 0.25rem;
+    border: 1px solid var(--border); border-radius: 9px; margin-bottom: 1.15rem;
+  }
+  .tab {
+    border: 0; background: transparent; color: var(--muted); padding: 0.44rem 0.9rem;
+    border-radius: 7px; cursor: pointer; font-weight: 500; font-size: 0.84rem;
+  }
+  .tab.active { background: var(--panel-alt); color: var(--text); font-weight: 600; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; }
+  .grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 11px; padding: 0.85rem 1rem; }
+  .kpi .lbl { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
+  .kpi .val { font-size: 1.55rem; font-weight: 700; margin-top: 0.15rem; letter-spacing: -0.02em; }
+  label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 0.32rem; font-weight: 500; }
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; background: var(--input); border: 1px solid var(--border); color: var(--text);
+    padding: 0.56rem 0.75rem; border-radius: 8px; font-size: 0.88rem; outline: none; font-family: inherit;
+  }
+  textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.82rem; min-height: 170px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  .field { margin-bottom: 0.9rem; }
+  .row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+  .btn {
+    border: 1px solid var(--border); background: var(--panel-alt); color: var(--text);
+    padding: 0.5rem 0.9rem; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 0.83rem;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.sm { padding: 0.3rem 0.62rem; font-size: 0.76rem; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: var(--accent-hover); }
+  .btn.danger { border-color: rgba(239,68,68,0.4); color: #f87171; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .badge { padding: 0.12rem 0.48rem; border-radius: 999px; font-size: 0.68rem; font-weight: 700; color: #fff; text-transform: uppercase; letter-spacing: 0.03em; }
+  .b-critical { background: var(--crit); }
+  .b-high { background: var(--high); }
+  .b-medium { background: #a16207; }
+  .b-low { background: var(--low); }
+  .b-info { background: var(--info); }
+  .b-ok { background: var(--emerald); }
+  .recent-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.7rem; }
+  .recent-card {
+    background: var(--input); border: 1px solid var(--border); border-radius: 9px;
+    padding: 0.75rem 0.9rem; cursor: pointer; transition: border-color 0.12s;
+  }
+  .recent-card:hover { border-color: var(--accent); }
+  .finding {
+    background: var(--panel); border: 1px solid var(--border); border-left: 3px solid var(--border);
+    border-radius: 10px; padding: 0.9rem 1.05rem; margin-bottom: 0.65rem;
+  }
+  .finding.s-critical { border-left-color: var(--crit); }
+  .finding.s-high { border-left-color: var(--high); }
+  .finding.s-medium { border-left-color: var(--med); }
+  .finding.s-low { border-left-color: var(--low); }
+  .finding.s-info { border-left-color: var(--info); }
+  .finding-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; cursor: pointer; }
+  .finding-title { font-weight: 600; font-size: 0.93rem; margin-top: 0.25rem; }
+  .finding-meta { color: var(--muted); font-size: 0.78rem; display: flex; gap: 0.85rem; flex-wrap: wrap; margin-top: 0.3rem; }
+  .finding-body { display: none; margin-top: 0.85rem; padding-top: 0.85rem; border-top: 1px solid var(--border); }
+  .finding.open .finding-body { display: block; }
+  .code-view {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+    overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.79rem; margin: 0.55rem 0;
+  }
+  .code-line { display: flex; padding: 0.1rem 0.6rem; white-space: pre; }
+  .code-line.hl { background: rgba(239, 68, 68, 0.18); }
+  .ln { width: 42px; color: var(--muted); flex-shrink: 0; user-select: none; }
+  .fix-box {
+    background: var(--emerald-soft); border: 1px solid rgba(16,185,129,0.28);
+    padding: 0.6rem 0.8rem; border-radius: 8px; font-size: 0.84rem; margin-top: 0.55rem;
+    display: flex; justify-content: space-between; gap: 0.75rem; align-items: flex-start;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  th, td { text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+  .bar-row { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.42rem; font-size: 0.8rem; }
+  .bar-label { width: 108px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { flex: 1; background: var(--input); height: 8px; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; }
+  .bar-val { width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
+  .status-msg { padding: 0.65rem 0.85rem; border-radius: 8px; font-size: 0.84rem; margin-top: 0.75rem; display: none; }
+  .status-msg.show { display: block; }
+  .status-msg.err { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.35); color: #f87171; }
+  .status-msg.ok { background: var(--emerald-soft); border: 1px solid rgba(16,185,129,0.35); color: var(--emerald); }
+  .status-msg.busy { background: var(--accent-soft); border: 1px solid var(--accent); color: var(--accent-hover); }
+  .chk { display: inline-flex; align-items: center; gap: 0.42rem; font-size: 0.82rem; color: var(--text); cursor: pointer; }
+  .chk input { width: auto; accent-color: var(--accent); }
+  code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.85em; }
+  @media (max-width: 820px) {
+    body { flex-direction: column; }
+    aside { width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; }
+    .sidebar-footer { margin-top: 0; border-top: 0; flex-direction: row; }
+    main { padding: 1.15rem; }
+  }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">
+    <span class="brand-mark">A</span>
+    <span>AI Code Reviewer</span>
+  </div>
+  <button class="nav-btn active" data-view="scan">New Scan</button>
+  <button class="nav-btn" data-view="findings">Findings <span class="pill" id="nav-findings-count">0</span></button>
+  <button class="nav-btn" data-view="history">History <span class="pill" id="nav-history-count">0</span></button>
+  <button class="nav-btn" data-view="scanners">Scanners &amp; Limits</button>
+  <button class="nav-btn" data-view="benchmarks">Benchmarks</button>
+  <div class="sidebar-footer">
+    <div class="dot-row"><span class="dot on"></span><span>Read-only · No builds</span></div>
+    <div class="dot-row"><span class="dot" id="ollama-dot"></span><span id="ollama-dot-label">Ollama: checking...</span></div>
+    <button class="btn sm" id="btn-theme" style="margin:0.2rem 0.4rem 0;justify-content:center">Switch to Light Theme</button>
+  </div>
+</aside>
+
+<main>
+  <header class="topbar">
+    <div>
+      <h1 id="page-title">New Scan</h1>
+      <div class="sub" id="page-sub">Scan a GitHub link, local folder, or pasted snippet statically.</div>
+    </div>
+    <div class="row" id="export-bar" style="display:none">
+      <a class="btn sm" id="exp-csv" target="_blank">CSV</a>
+      <a class="btn sm" id="exp-json" target="_blank">JSON</a>
+      <a class="btn sm" id="exp-md" target="_blank">Markdown</a>
+      <a class="btn sm" id="exp-sarif" target="_blank">SARIF</a>
+      <a class="btn sm primary" id="exp-html" target="_blank">HTML Report</a>
+    </div>
+  </header>
+
+  <!-- VIEW: NEW SCAN -->
+  <section id="view-scan" class="view active">
+    <div class="panel">
+      <div class="tabs">
+        <button class="tab active" data-tab="github">GitHub URL / PR</button>
+        <button class="tab" data-tab="local">Local Folder</button>
+        <button class="tab" data-tab="snippet">Paste Snippet</button>
+      </div>
+
+      <!-- TAB: GITHUB -->
+      <div id="tab-github">
+        <div class="field">
+          <label for="gh-url">Repository, Branch, or Pull Request URL</label>
+          <input type="text" id="gh-url" placeholder="https://github.com/owner/repo  or  .../tree/main  or  .../pull/123">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="gh-sev">Minimum Severity</label>
+            <select id="gh-sev">
+              <option value="info">All severities</option>
+              <option value="low">Low+</option>
+              <option value="medium">Medium+</option>
+              <option value="high">High+</option>
+              <option value="critical">Critical only</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="gh-maxmb">Max Repo Size (MB)</label>
+            <input type="number" id="gh-maxmb" value="200" min="5" max="1000">
+          </div>
+        </div>
+        <div class="row" style="margin-bottom:0.95rem">
+          <label class="chk"><input type="checkbox" id="gh-scanners-only"> Scanners only</label>
+          <label class="chk"><input type="checkbox" id="gh-llm"> Use Ollama LLM Judge</label>
+        </div>
+        <div id="gh-llm-opts" class="grid-2" style="display:none">
+          <div class="field"><label>Ollama Model</label><input type="text" id="gh-model" list="ollama-models-list" value="qwen2.5-coder:7b"></div>
+          <div class="field"><label>Ollama URL</label><input type="text" id="gh-base-url" value="http://localhost:11434"></div>
+        </div>
+        <button class="btn primary" id="btn-scan-gh">Clone &amp; Analyze</button>
+        <div class="status-msg" id="gh-status"></div>
+      </div>
+
+      <!-- TAB: LOCAL -->
+      <div id="tab-local" style="display:none">
+        <div class="field">
+          <label for="local-path">Local Folder or File Path</label>
+          <input type="text" id="local-path" placeholder="e.g. benchmarks  or  C:\path\to\project">
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="local-diff">Git Diff Ref (optional)</label>
+            <input type="text" id="local-diff" placeholder="e.g. HEAD~1 or origin/main">
+          </div>
+          <div class="field">
+            <label for="local-sev">Minimum Severity</label>
+            <select id="local-sev">
+              <option value="info">All severities</option>
+              <option value="low">Low+</option>
+              <option value="medium">Medium+</option>
+              <option value="high">High+</option>
+              <option value="critical">Critical only</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="margin-bottom:0.95rem">
+          <label class="chk"><input type="checkbox" id="local-scanners-only"> Scanners only</label>
+          <label class="chk"><input type="checkbox" id="local-llm"> Use Ollama LLM Judge</label>
+        </div>
+        <div id="local-llm-opts" class="grid-2" style="display:none">
+          <div class="field"><label>Ollama Model</label><input type="text" id="local-model" list="ollama-models-list" value="qwen2.5-coder:7b"></div>
+          <div class="field"><label>Ollama URL</label><input type="text" id="local-base-url" value="http://localhost:11434"></div>
+        </div>
+        <button class="btn primary" id="btn-scan-local">Analyze Folder</button>
+        <div class="status-msg" id="local-status"></div>
+      </div>
+
+      <!-- TAB: SNIPPET -->
+      <div id="tab-snippet" style="display:none">
+        <div class="grid-2">
+          <div class="field">
+            <label for="snip-lang">Language</label>
+            <select id="snip-lang">
+              <option value="python">Python</option>
+              <option value="javascript">JavaScript</option>
+              <option value="java">Java</option>
+              <option value="csharp">C#</option>
+              <option value="c">C</option>
+              <option value="cpp">C++</option>
+              <option value="sql">SQL</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="snip-sev">Minimum Severity</label>
+            <select id="snip-sev">
+              <option value="info">All severities</option>
+              <option value="low">Low+</option>
+              <option value="medium">Medium+</option>
+              <option value="high">High+</option>
+              <option value="critical">Critical only</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="snip-code">Code Snippet (analyzed in an isolated temp dir, never executed)</label>
+          <textarea id="snip-code" placeholder="Paste code here to review instantly..."></textarea>
+        </div>
+        <div class="row" style="margin-bottom:0.9rem">
+          <label class="chk"><input type="checkbox" id="snip-llm"> Use Ollama LLM Judge</label>
+        </div>
+        <button class="btn primary" id="btn-scan-snip">Review Snippet</button>
+        <div class="status-msg" id="snip-status"></div>
+      </div>
+
+      <datalist id="ollama-models-list"></datalist>
+      <div id="ollama-hint" class="sub" style="display:none;margin-top:0.55rem"></div>
+    </div>
+
+    <div class="panel" id="recent-panel" style="display:none">
+      <div class="row" style="justify-content:space-between;margin-bottom:0.7rem">
+        <h2 style="margin:0">Recent Scans</h2>
+        <button class="btn sm" id="btn-view-all-history">View all</button>
+      </div>
+      <div class="recent-strip" id="recent-strip"></div>
+    </div>
+  </section>
+
+  <!-- VIEW: FINDINGS -->
+  <section id="view-findings" class="view">
+    <div id="findings-empty" class="panel">No scan loaded yet. Run a scan or open one from <strong>History</strong>.</div>
+    <div id="findings-content" style="display:none">
+      <div class="grid-kpi" id="kpi-row"></div>
+      <div class="grid-2">
+        <div class="panel"><h2>Severity</h2><div id="chart-sev"></div></div>
+        <div class="panel"><h2>Top CWEs</h2><div id="chart-cwe"></div></div>
+        <div class="panel"><h2>By Language</h2><div id="chart-lang"></div></div>
+      </div>
+      <div class="panel">
+        <div class="row">
+          <input type="text" id="flt-search" placeholder="Search title, file, CWE, OWASP..." style="flex:2;min-width:190px">
+          <select id="flt-sev" style="flex:1;min-width:120px">
+            <option value="">All severities</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+            <option value="info">Info</option>
+          </select>
+          <select id="flt-lang" style="flex:1;min-width:120px"><option value="">All languages</option></select>
+          <select id="flt-triage" style="flex:1;min-width:130px">
+            <option value="">All triage</option>
+            <option value="open">Open</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="false_positive">False Positive</option>
+            <option value="accepted_risk">Accepted Risk</option>
+          </select>
+          <select id="flt-sort" style="flex:1;min-width:125px">
+            <option value="severity">Sort: Severity</option>
+            <option value="confidence">Sort: Confidence</option>
+            <option value="file">Sort: File</option>
+          </select>
+          <button class="btn sm" id="btn-expand-all">Expand all</button>
+          <button class="btn sm" id="btn-collapse-all">Collapse</button>
+        </div>
+      </div>
+      <div id="findings-list"></div>
+    </div>
+  </section>
+
+  <!-- VIEW: HISTORY -->
+  <section id="view-history" class="view">
+    <div class="panel">
+      <h2>Compare Two Scans</h2>
+      <div class="row">
+        <select id="cmp-base" style="flex:1;min-width:190px"></select>
+        <span style="color:var(--muted)">→</span>
+        <select id="cmp-curr" style="flex:1;min-width:190px"></select>
+        <button class="btn primary" id="btn-compare">Compare</button>
+      </div>
+      <div id="cmp-result" style="margin-top:0.85rem"></div>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:0.75rem">
+        <h2 style="margin:0">Saved Scans</h2>
+        <button class="btn sm danger" id="btn-clear-history">Clear all</button>
+      </div>
+      <div id="history-table">No saved scans yet.</div>
+    </div>
+  </section>
+
+  <!-- VIEW: SCANNERS & LIMITS -->
+  <section id="view-scanners" class="view">
+    <div class="panel">
+      <h2>Scanners (Active Scan)</h2>
+      <div id="scanners-table">Run or select a scan to see scanner execution status.</div>
+    </div>
+    <div class="panel">
+      <h2>Skipped Items</h2>
+      <div id="skipped-table">No skipped items.</div>
+    </div>
+    <div class="panel">
+      <h2>Language Analysis Limits</h2>
+      <div id="limits-list"></div>
+    </div>
+  </section>
+
+  <!-- VIEW: BENCHMARKS -->
+  <section id="view-benchmarks" class="view">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:0.75rem">
+        <h2 style="margin:0">Full Pipeline vs Scanners Alone</h2>
+        <button class="btn sm" id="btn-refresh-bench">Refresh</button>
+      </div>
+      <div id="bench-content">Click Refresh to evaluate labelled benchmarks.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const state = { record: null, plugins: [], scans: [], ollamaModels: [] };
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SEV_COLORS = { critical:'#ef4444', high:'#f97316', medium:'#eab308', low:'#3b82f6', info:'#71717a' };
+const SEV_RANK = { critical:4, high:3, medium:2, low:1, info:0 };
+
+// Theme toggle
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  localStorage.setItem('acr_theme', t);
+  document.getElementById('btn-theme').textContent = t === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme';
+}
+applyTheme(localStorage.getItem('acr_theme') || 'dark');
+document.getElementById('btn-theme').addEventListener('click', () => {
+  applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+});
+
+function switchView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  document.getElementById('view-' + name).classList.add('active');
+  const titles = {
+    scan: ['New Scan', 'Scan a GitHub link, local folder, or pasted snippet statically.'],
+    findings: ['Findings', state.record ? `${state.record.label} · ${state.record.report.files_scanned} files scanned` : 'Load or run a scan to inspect findings.'],
+    history: ['History', 'Saved snapshots and finding diff comparison.'],
+    scanners: ['Scanners & Limits', 'Scanner status, skipped items, and explicit static analysis limits.'],
+    benchmarks: ['Benchmarks', 'Precision, Recall, and F1 vs scanners alone.'],
+  };
+  document.getElementById('page-title').textContent = titles[name][0];
+  document.getElementById('page-sub').textContent = titles[name][1];
+  if (name === 'history') loadHistory();
+  if (name === 'benchmarks') loadBenchmarks();
+}
+
+document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+document.getElementById('btn-view-all-history').addEventListener('click', () => switchView('history'));
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  ['github','local','snippet'].forEach(k => document.getElementById('tab-' + k).style.display = t.dataset.tab === k ? '' : 'none');
+}));
+
+function setStatus(id, cls, msg) {
+  const el = document.getElementById(id);
+  el.className = 'status-msg show ' + cls;
+  el.textContent = msg;
+}
+
+async function apiJson(url, opts) {
+  const r = await fetch(url, opts);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.detail || `HTTP ${r.status}`);
+  return data;
+}
+
+function computeSecurityScore(rep) {
+  const sev = (rep.summary && rep.summary.by_severity) || {};
+  const penalty = (sev.critical || 0) * 18 + (sev.high || 0) * 9 + (sev.medium || 0) * 4 + (sev.low || 0) * 1;
+  const score = Math.max(0, Math.min(100, 100 - penalty));
+  const grade = score >= 90 ? 'A' : score >= 75 ? 'B' : score >= 60 ? 'C' : score >= 40 ? 'D' : 'F';
+  const color = score >= 90 ? '#10b981' : score >= 75 ? '#84cc16' : score >= 60 ? '#eab308' : score >= 40 ? '#f97316' : '#ef4444';
+  return { score, grade, color };
+}
+
+async function detectOllamaModels(targetInputId) {
+  try {
+    const data = await apiJson('/api/ollama/models');
+    state.ollamaModels = data.models || [];
+    document.getElementById('ollama-models-list').innerHTML = state.ollamaModels.map(m => `<option value="${esc(m)}">`).join('');
+    const dot = document.getElementById('ollama-dot');
+    const lbl = document.getElementById('ollama-dot-label');
+    dot.classList.toggle('on', !!data.available);
+    lbl.textContent = data.available
+      ? `Ollama: ${state.ollamaModels.length} model${state.ollamaModels.length === 1 ? '' : 's'}`
+      : 'Ollama: offline';
+    if (targetInputId) {
+      const hint = document.getElementById('ollama-hint');
+      hint.style.display = 'block';
+      hint.textContent = data.available
+        ? (state.ollamaModels.length ? `Installed: ${state.ollamaModels.join(', ')}` : 'Ollama running, no models pulled yet (run: ollama pull qwen2.5-coder:7b).')
+        : 'Ollama not detected on http://localhost:11434.';
+      if (state.ollamaModels.length) {
+        const inp = document.getElementById(targetInputId);
+        if (inp && !state.ollamaModels.includes(inp.value)) inp.value = state.ollamaModels[0];
+      }
+    }
+  } catch (_) {}
+}
+
+document.getElementById('gh-llm').addEventListener('change', e => {
+  document.getElementById('gh-llm-opts').style.display = e.target.checked ? '' : 'none';
+  if (e.target.checked) detectOllamaModels('gh-model');
+});
+document.getElementById('local-llm').addEventListener('change', e => {
+  document.getElementById('local-llm-opts').style.display = e.target.checked ? '' : 'none';
+  if (e.target.checked) detectOllamaModels('local-model');
+});
+
+async function loadPlugins() {
+  const data = await apiJson('/api/plugins');
+  state.plugins = data.plugins || [];
+  document.getElementById('limits-list').innerHTML = state.plugins.map(p => `
+    <div style="margin-bottom:0.9rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border)">
+      <strong>${esc(p.language.toUpperCase())}</strong> <span class="pill">${esc(p.extensions.join(', '))}</span>
+      <div class="sub" style="margin-top:0.25rem"><code>${esc(p.limits.parser)}</code> — ${esc(p.limits.taint_tracking_scope)}</div>
+      <ul style="font-size:0.81rem;color:var(--muted);margin:0.35rem 0 0 1.2rem">${p.limits.known_limits.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    </div>`).join('');
+}
+
+function updateExportBar() {
+  const bar = document.getElementById('export-bar');
+  if (!state.record) { bar.style.display = 'none'; return; }
+  const id = encodeURIComponent(state.record.scan_id);
+  bar.style.display = 'flex';
+  ['csv','json','md','sarif','html'].forEach(f => {
+    const map = { md: 'markdown' };
+    document.getElementById('exp-' + f).href = `/api/history/${id}/export/${map[f] || f}`;
+  });
+}
+
+function loadRecord(rec) {
+  state.record = rec;
+  const rep = rec.report;
+  document.getElementById('nav-findings-count').textContent = rep.findings.length;
+  updateExportBar();
+  document.getElementById('findings-empty').style.display = 'none';
+  document.getElementById('findings-content').style.display = '';
+
+  const sev = (rep.summary && rep.summary.by_severity) || {};
+  const sec = computeSecurityScore(rep);
+  document.getElementById('kpi-row').innerHTML = [
+    ['SCORE', `${sec.grade} (${sec.score})`, sec.color],
+    ['CRITICAL', sev.critical || 0, '#ef4444'],
+    ['HIGH', sev.high || 0, '#f97316'],
+    ['MEDIUM', sev.medium || 0, '#eab308'],
+    ['LOW', sev.low || 0, '#3b82f6'],
+    ['FILES', rep.files_scanned, 'var(--accent)'],
+  ].map(([l, v, c]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val" style="color:${c}">${v}</div></div>`).join('');
+
+  const totalF = Math.max(1, rep.findings.length);
+  document.getElementById('chart-sev').innerHTML = ['critical','high','medium','low','info'].map(s => {
+    const n = sev[s] || 0;
+    return `<div class="bar-row"><span class="bar-label">${s.toUpperCase()}</span><div class="bar-track"><div class="bar-fill" style="width:${(n/totalF*100).toFixed(1)}%;background:${SEV_COLORS[s]}"></div></div><span class="bar-val">${n}</span></div>`;
+  }).join('');
+
+  const byCwe = Object.entries((rep.summary && rep.summary.by_cwe) || {}).slice(0, 5);
+  document.getElementById('chart-cwe').innerHTML = byCwe.length
+    ? byCwe.map(([k, n]) => `<div class="bar-row"><span class="bar-label">${esc(k)}</span><div class="bar-track"><div class="bar-fill" style="width:${(n/totalF*100).toFixed(1)}%;background:var(--accent)"></div></div><span class="bar-val">${n}</span></div>`).join('')
+    : '<div class="sub">No findings</div>';
+
+  const byLang = {};
+  rep.findings.forEach(f => { const k = f.language || 'other'; byLang[k] = (byLang[k] || 0) + 1; });
+  const langEntries = Object.entries(byLang).sort((a,b) => b[1]-a[1]);
+  document.getElementById('chart-lang').innerHTML = langEntries.length
+    ? langEntries.map(([k, n]) => `<div class="bar-row"><span class="bar-label">${esc(k)}</span><div class="bar-track"><div class="bar-fill" style="width:${(n/totalF*100).toFixed(1)}%;background:var(--emerald)"></div></div><span class="bar-val">${n}</span></div>`).join('')
+    : '<div class="sub">No findings</div>';
+
+  document.getElementById('flt-lang').innerHTML = '<option value="">All languages</option>' + Object.keys(byLang).sort().map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join('');
+
+  document.getElementById('scanners-table').innerHTML = `<table><thead><tr><th>Scanner</th><th>Language</th><th>Available</th><th>Executed</th><th>Findings</th><th>Build Req.</th><th>Note</th></tr></thead><tbody>` +
+    (rep.scanners || []).map(s => `<tr><td><code>${esc(s.name)}</code></td><td>${esc(s.language)}</td><td>${s.available?'yes':'no'}</td><td>${s.executed?'yes':'no'}</td><td>${s.findings_count}</td><td>${s.requires_build?'<span class="badge b-medium">YES</span>':'no'}</td><td>${esc(s.note)}</td></tr>`).join('') + `</tbody></table>`;
+  document.getElementById('skipped-table').innerHTML = (rep.skipped || []).length
+    ? `<table><thead><tr><th>Kind</th><th>Target</th><th>Build Req.</th><th>Reason</th></tr></thead><tbody>` +
+      rep.skipped.map(s => `<tr><td><code>${esc(s.kind)}</code></td><td><code>${esc(s.target)}</code></td><td>${s.requires_build?'YES':'no'}</td><td>${esc(s.reason)}</td></tr>`).join('') + `</tbody></table>`
+    : '<div class="sub">No skipped items.</div>';
+
+  renderFindings();
+}
+
+function renderFindings() {
+  if (!state.record) return;
+  const q = document.getElementById('flt-search').value.toLowerCase();
+  const fSev = document.getElementById('flt-sev').value;
+  const fLang = document.getElementById('flt-lang').value;
+  const fTri = document.getElementById('flt-triage').value;
+  const sortBy = document.getElementById('flt-sort').value;
+  const triage = state.record.triage || {};
+  const snippets = state.record.snippets || {};
+
+  let filtered = state.record.report.findings.filter(f => {
+    const tState = (triage[f.fingerprint] && triage[f.fingerprint].status) || 'open';
+    if (fSev && f.severity !== fSev) return false;
+    if (fLang && (f.language || '') !== fLang) return false;
+    if (fTri && tState !== fTri) return false;
+    if (q) {
+      const hay = `${f.title} ${f.file} ${f.cwe || ''} ${f.owasp || ''} ${f.evidence} ${f.source}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (sortBy === 'confidence') filtered.sort((a,b) => b.confidence_score - a.confidence_score);
+  else if (sortBy === 'file') filtered.sort((a,b) => a.file.localeCompare(b.file) || a.line - b.line);
+  else filtered.sort((a,b) => (SEV_RANK[b.severity]||0) - (SEV_RANK[a.severity]||0) || b.confidence_score - a.confidence_score);
+
+  if (!filtered.length) {
+    document.getElementById('findings-list').innerHTML = '<div class="panel">No findings match your filters.</div>';
+    return;
+  }
+
+  document.getElementById('findings-list').innerHTML = filtered.map(f => {
+    const tInfo = triage[f.fingerprint] || { status: 'open', note: '' };
+    const snip = snippets[f.fingerprint];
+    const codeHtml = snip && snip.lines
+      ? `<div class="code-view">${snip.lines.map(l => `<div class="code-line ${l.highlight?'hl':''}"><span class="ln">${l.line}</span><span>${esc(l.text)}</span></div>`).join('')}</div>`
+      : `<div class="code-view"><div class="code-line hl"><span class="ln">${f.line}</span><span>${esc(f.evidence)}</span></div></div>`;
+    const taintHtml = (f.taint_path || []).length
+      ? `<div style="margin-top:0.5rem;font-size:0.82rem"><strong>Taint Trace:</strong><ul>${f.taint_path.map(st => `<li><code>${esc(st.kind)}</code> at <code>${esc(st.file)}:${st.line}</code> — <code>${esc(st.symbol)}</code> ${esc(st.detail)}</li>`).join('')}</ul></div>`
+      : '';
+    const llmHtml = f.llm_judgment && f.llm_judgment.status !== 'skipped'
+      ? `<div style="margin-top:0.5rem;font-size:0.82rem"><strong>LLM Verdict:</strong> <code>${esc(f.llm_judgment.status)}</code> ${f.llm_judgment.injection_warning ? '<span class="badge b-critical">INJECTION GUARD</span>' : ''} — ${esc(f.llm_judgment.rationale)}</div>`
+      : '';
+    const fixHtml = f.suggested_fix
+      ? `<div class="fix-box"><span><strong>Suggested Fix:</strong> ${esc(f.suggested_fix)}</span><button class="btn sm copy-fix" data-text="${esc(f.suggested_fix)}">Copy</button></div>`
+      : '';
+
+    return `<div class="finding s-${esc(f.severity)}" data-fp="${esc(f.fingerprint)}">
+      <div class="finding-head">
+        <div>
+          <span class="badge b-${esc(f.severity)}">${esc(f.severity)}</span>
+          ${f.cwe ? `<span class="pill">${esc(f.cwe)}</span>` : ''}
+          ${tInfo.status !== 'open' ? `<span class="badge b-ok">${esc(tInfo.status.replace('_',' '))}</span>` : ''}
+          <div class="finding-title">${esc(f.title)}</div>
+          <div class="finding-meta">
+            <span><code>${esc(f.file)}:${f.line}</code></span>
+            <span>${esc(f.owasp || 'OWASP N/A')}</span>
+            <span>Conf: ${esc(f.confidence)} (${f.confidence_score.toFixed(2)})</span>
+            <span><code>${esc(f.source)}</code></span>
+          </div>
+        </div>
+        <span class="pill">Inspect</span>
+      </div>
+      <div class="finding-body">
+        <p style="margin:0 0 0.45rem;font-size:0.86rem">${esc(f.description)}</p>
+        ${codeHtml}${taintHtml}${llmHtml}${fixHtml}
+        <div class="row" style="margin-top:0.75rem">
+          <select class="tri-sel" data-fp="${esc(f.fingerprint)}" style="width:165px">
+            ${['open','confirmed','false_positive','accepted_risk'].map(st => `<option value="${st}" ${tInfo.status===st?'selected':''}>${st.replace('_',' ')}</option>`).join('')}
+          </select>
+          <input class="tri-note" data-fp="${esc(f.fingerprint)}" type="text" placeholder="Reviewer note (saved locally)" value="${esc(tInfo.note || '')}" style="flex:1;min-width:190px">
+          <button class="btn sm tri-save" data-fp="${esc(f.fingerprint)}">Save</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.querySelectorAll('.finding-head').forEach(h => h.addEventListener('click', () => h.parentElement.classList.toggle('open')));
+  document.querySelectorAll('.copy-fix').forEach(b => b.addEventListener('click', async e => {
+    e.stopPropagation();
+    await navigator.clipboard?.writeText(b.dataset.text).catch(() => {});
+    b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1200);
+  }));
+  document.querySelectorAll('.tri-save').forEach(btn => btn.addEventListener('click', async e => {
+    e.stopPropagation();
+    const fp = btn.dataset.fp;
+    const status = document.querySelector(`.tri-sel[data-fp="${fp}"]`).value;
+    const note = document.querySelector(`.tri-note[data-fp="${fp}"]`).value;
+    const res = await apiJson(`/api/history/${encodeURIComponent(state.record.scan_id)}/triage`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ fingerprint: fp, status, note })
+    });
+    state.record.triage[fp] = res.triage;
+    renderFindings();
+  }));
+}
+
+['flt-search','flt-sev','flt-lang','flt-triage','flt-sort'].forEach(id => document.getElementById(id).addEventListener('input', renderFindings));
+document.getElementById('btn-expand-all').addEventListener('click', () => document.querySelectorAll('.finding').forEach(el => el.classList.add('open')));
+document.getElementById('btn-collapse-all').addEventListener('click', () => document.querySelectorAll('.finding').forEach(el => el.classList.remove('open')));
+
+document.getElementById('btn-scan-gh').addEventListener('click', async () => {
+  const url = document.getElementById('gh-url').value.trim();
+  if (!url) return setStatus('gh-status', 'err', 'Enter a GitHub URL.');
+  const btn = document.getElementById('btn-scan-gh'); btn.disabled = true;
+  setStatus('gh-status', 'busy', 'Shallow-cloning read-only and analyzing...');
+  try {
+    const rec = await apiJson('/api/scan/github', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        url, min_severity: document.getElementById('gh-sev').value,
+        max_repo_mb: Number(document.getElementById('gh-maxmb').value || 200),
+        scanners_only: document.getElementById('gh-scanners-only').checked,
+        llm_enabled: document.getElementById('gh-llm').checked,
+        llm_model: document.getElementById('gh-model').value,
+        llm_base_url: document.getElementById('gh-base-url').value,
+      })
+    });
+    setStatus('gh-status', 'ok', `Scanned ${rec.report.files_scanned} files · ${rec.report.findings.length} findings.`);
+    loadRecord(rec); await loadHistory(); switchView('findings');
+  } catch (err) { setStatus('gh-status', 'err', err.message); }
+  finally { btn.disabled = false; }
+});
+
+document.getElementById('btn-scan-local').addEventListener('click', async () => {
+  const path = document.getElementById('local-path').value.trim();
+  if (!path) return setStatus('local-status', 'err', 'Enter a local folder path.');
+  const btn = document.getElementById('btn-scan-local'); btn.disabled = true;
+  setStatus('local-status', 'busy', 'Scanning statically...');
+  try {
+    const rec = await apiJson('/api/scan/local', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        path, diff_ref: document.getElementById('local-diff').value.trim() || null,
+        min_severity: document.getElementById('local-sev').value,
+        scanners_only: document.getElementById('local-scanners-only').checked,
+        llm_enabled: document.getElementById('local-llm').checked,
+        llm_model: document.getElementById('local-model').value,
+        llm_base_url: document.getElementById('local-base-url').value,
+      })
+    });
+    setStatus('local-status', 'ok', `Scanned ${rec.report.files_scanned} files · ${rec.report.findings.length} findings.`);
+    loadRecord(rec); await loadHistory(); switchView('findings');
+  } catch (err) { setStatus('local-status', 'err', err.message); }
+  finally { btn.disabled = false; }
+});
+
+document.getElementById('btn-scan-snip').addEventListener('click', async () => {
+  const code = document.getElementById('snip-code').value;
+  if (!code.trim()) return setStatus('snip-status', 'err', 'Paste a code snippet first.');
+  const btn = document.getElementById('btn-scan-snip'); btn.disabled = true;
+  setStatus('snip-status', 'busy', 'Analyzing snippet...');
+  try {
+    const rec = await apiJson('/api/scan/snippet', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        code, language: document.getElementById('snip-lang').value,
+        min_severity: document.getElementById('snip-sev').value,
+        llm_enabled: document.getElementById('snip-llm').checked,
+        llm_model: state.ollamaModels[0] || 'qwen2.5-coder:7b',
+      })
+    });
+    setStatus('snip-status', 'ok', `Found ${rec.report.findings.length} issues.`);
+    loadRecord(rec); await loadHistory(); switchView('findings');
+  } catch (err) { setStatus('snip-status', 'err', err.message); }
+  finally { btn.disabled = false; }
+});
+
+async function loadHistory() {
+  const data = await apiJson('/api/history');
+  state.scans = data.scans || [];
+  document.getElementById('nav-history-count').textContent = state.scans.length;
+
+  // Compact Recent Scans strip on home page (latest 3)
+  const rp = document.getElementById('recent-panel');
+  if (state.scans.length) {
+    rp.style.display = '';
+    document.getElementById('recent-strip').innerHTML = state.scans.slice(0, 3).map(s => `
+      <div class="recent-card" data-id="${esc(s.scan_id)}">
+        <div style="font-weight:600;font-size:0.87rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.label)}</div>
+        <div class="sub" style="font-size:0.76rem">${esc(s.source_kind)} · ${s.files_scanned} files · <strong>${s.total_findings}</strong> findings</div>
+      </div>`).join('');
+    document.querySelectorAll('.recent-card').forEach(c => c.addEventListener('click', async () => {
+      loadRecord(await apiJson('/api/history/' + encodeURIComponent(c.dataset.id))); switchView('findings');
+    }));
+  } else { rp.style.display = 'none'; }
+
+  const opts = state.scans.map(s => `<option value="${esc(s.scan_id)}">${esc(s.label)} (${s.total_findings})</option>`).join('');
+  document.getElementById('cmp-base').innerHTML = opts;
+  document.getElementById('cmp-curr').innerHTML = opts;
+  if (state.scans.length >= 2) document.getElementById('cmp-base').selectedIndex = 1;
+
+  document.getElementById('history-table').innerHTML = state.scans.length
+    ? `<table><thead><tr><th>Label</th><th>Source</th><th>Files</th><th>Findings</th><th>Saved</th><th></th></tr></thead><tbody>` +
+      state.scans.map(s => `<tr>
+        <td><strong>${esc(s.label)}</strong></td><td><span class="pill">${esc(s.source_kind)}</span></td>
+        <td>${s.files_scanned}</td><td>${s.total_findings}</td><td>${esc(s.saved_at.slice(0,19).replace('T',' '))}</td>
+        <td class="row"><button class="btn sm h-open" data-id="${esc(s.scan_id)}">Open</button><button class="btn sm danger h-del" data-id="${esc(s.scan_id)}">Delete</button></td>
+      </tr>`).join('') + `</tbody></table>`
+    : '<div class="sub">No saved scans yet.</div>';
+
+  document.querySelectorAll('.h-open').forEach(b => b.addEventListener('click', async () => {
+    loadRecord(await apiJson('/api/history/' + encodeURIComponent(b.dataset.id))); switchView('findings');
+  }));
+  document.querySelectorAll('.h-del').forEach(b => b.addEventListener('click', async () => {
+    await apiJson('/api/history/' + encodeURIComponent(b.dataset.id), { method: 'DELETE' }); loadHistory();
+  }));
+}
+
+document.getElementById('btn-clear-history').addEventListener('click', async () => {
+  if (!state.scans.length || !confirm(`Delete all ${state.scans.length} saved scan snapshots?`)) return;
+  for (const s of state.scans) {
+    await apiJson('/api/history/' + encodeURIComponent(s.scan_id), { method: 'DELETE' });
+  }
+  loadHistory();
+});
+
+document.getElementById('btn-compare').addEventListener('click', async () => {
+  const b = document.getElementById('cmp-base').value, c = document.getElementById('cmp-curr').value;
+  if (!b || !c) return;
+  const d = await apiJson(`/api/history/${encodeURIComponent(b)}/compare/${encodeURIComponent(c)}`);
+  document.getElementById('cmp-result').innerHTML = `
+    <div class="row" style="margin-bottom:0.5rem">
+      <span class="badge b-critical">New: ${d.new_count}</span>
+      <span class="badge b-ok">Fixed: ${d.fixed_count}</span>
+      <span class="pill">Persisting: ${d.persisting_count}</span>
+    </div>
+    ${d.new_findings.length ? `<div style="font-size:0.82rem"><strong>New:</strong><ul>${d.new_findings.map(f => `<li>[${esc(f.severity)}] ${esc(f.title)} at <code>${esc(f.file)}:${f.line}</code></li>`).join('')}</ul></div>` : ''}
+    ${d.fixed_findings.length ? `<div style="font-size:0.82rem;color:var(--emerald)"><strong>Fixed:</strong><ul>${d.fixed_findings.map(f => `<li>${esc(f.title)} at <code>${esc(f.file)}:${f.line}</code></li>`).join('')}</ul></div>` : ''}`;
+});
+
+async function loadBenchmarks() {
+  const el = document.getElementById('bench-content');
+  el.textContent = 'Running benchmark suite...';
+  try {
+    const data = await apiJson('/api/benchmarks');
+    const results = data.results || [];
+    if (!results.length) { el.textContent = 'No benchmark manifests found.'; return; }
+    el.innerHTML = `<table><thead><tr><th>Language</th><th>Mode</th><th>Expected</th><th>TP</th><th>FP</th><th>FN</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead><tbody>` +
+      results.flatMap(r => [['scanners_only','Scanners only'],['full_pipeline','Full pipeline']].map(([k, lbl]) => {
+        const s = r[k];
+        const prec = s.precision === null ? 'N/A' : (s.precision*100).toFixed(1)+'%';
+        return `<tr><td><strong>${esc(r.language)}</strong></td><td>${lbl}</td><td>${s.expected}</td><td>${s.tp}</td><td>${s.fp}</td><td>${s.fn}</td><td>${prec}</td><td>${(s.recall*100).toFixed(1)}%</td><td>${(s.f1*100).toFixed(1)}%</td></tr>`;
+      })).join('') + `</tbody></table>`;
+  } catch (err) { el.textContent = 'Failed: ' + err.message; }
+}
+document.getElementById('btn-refresh-bench').addEventListener('click', loadBenchmarks);
+
+loadPlugins();
+loadHistory();
+detectOllamaModels(null);
+</script>
+</body>
+</html>

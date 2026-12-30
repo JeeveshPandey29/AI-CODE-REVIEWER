@@ -1,0 +1,49 @@
+rules:
+  - id: py-sql-fstring
+    languages: [python]
+    severity: ERROR
+    message: SQL query built with an f-string may allow SQL injection. Use parameterized queries.
+    pattern-regex: "(?i)(?:execute|executemany)\\s*\\(\\s*f[\"'].*\\b(SELECT|INSERT|UPDATE|DELETE|DROP)\\b"
+    metadata:
+      cwe: "CWE-89"
+      confidence: HIGH
+  - id: py-subprocess-shell-true
+    languages: [python]
+    severity: ERROR
+    message: subprocess call with shell=True risks OS command injection.
+    pattern: subprocess.$FUNC(..., shell=True, ...)
+    metadata:
+      cwe: "CWE-78"
+      confidence: HIGH
+  - id: py-yaml-unsafe-load
+    languages: [python]
+    severity: ERROR
+    message: yaml.load without SafeLoader allows arbitrary object instantiation. Use yaml.safe_load().
+    pattern: yaml.load($DATA)
+    metadata:
+      cwe: "CWE-502"
+      confidence: HIGH
+  - id: py-pickle-loads
+    languages: [python]
+    severity: ERROR
+    message: Unpickling untrusted data can execute arbitrary code.
+    pattern: pickle.loads(...)
+    metadata:
+      cwe: "CWE-502"
+      confidence: HIGH
+  - id: py-ssti-render-template-string
+    languages: [python]
+    severity: ERROR
+    message: Dynamic render_template_string() can lead to Server-Side Template Injection.
+    pattern: render_template_string($X, ...)
+    metadata:
+      cwe: "CWE-1336"
+      confidence: MEDIUM
+  - id: py-eval-call
+    languages: [python]
+    severity: ERROR
+    message: Dynamic eval() execution can lead to arbitrary code execution.
+    pattern: eval($X)
+    metadata:
+      cwe: "CWE-95"
+      confidence: HIGH

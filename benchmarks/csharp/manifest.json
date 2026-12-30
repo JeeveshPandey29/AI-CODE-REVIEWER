@@ -1,0 +1,17 @@
+{
+  "language": "csharp",
+  "vulnerable_cases": [
+    {"id": "cs-secret-apikey", "file": "vulnerable/VulnController.cs", "line": 12, "cwe": "CWE-798"},
+    {"id": "cs-sqli", "file": "vulnerable/VulnController.cs", "line": 16, "cwe": "CWE-89"},
+    {"id": "cs-cmdi", "file": "vulnerable/VulnController.cs", "line": 22, "cwe": "CWE-78"},
+    {"id": "cs-deser", "file": "vulnerable/VulnController.cs", "line": 26, "cwe": "CWE-502"},
+    {"id": "cs-md5", "file": "vulnerable/VulnController.cs", "line": 31, "cwe": "CWE-328", "cwe_aliases": ["CWE-327"]},
+    {"id": "cs-path", "file": "vulnerable/VulnController.cs", "line": 37, "cwe": "CWE-22"},
+    {"id": "cs-xxe", "file": "vulnerable/VulnController.cs", "line": 42, "cwe": "CWE-611"},
+    {"id": "cs-ssrf", "file": "vulnerable/VulnController.cs", "line": 47, "cwe": "CWE-918"},
+    {"id": "cs-xss", "file": "vulnerable/VulnController.cs", "line": 53, "cwe": "CWE-79"}
+  ],
+  "safe_files": [
+    "safe/SafeController.cs"
+  ]
+}

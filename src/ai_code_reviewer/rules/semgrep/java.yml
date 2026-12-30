@@ -1,0 +1,33 @@
+rules:
+  - id: java-runtime-exec
+    languages: [java]
+    severity: ERROR
+    message: Runtime.getRuntime().exec() risks OS command injection. Use ProcessBuilder with fixed args.
+    pattern: Runtime.getRuntime().exec($CMD)
+    metadata:
+      cwe: "CWE-78"
+      confidence: HIGH
+  - id: java-object-input-stream
+    languages: [java]
+    severity: ERROR
+    message: ObjectInputStream.readObject() allows insecure deserialization.
+    pattern: $OIS.readObject()
+    metadata:
+      cwe: "CWE-502"
+      confidence: HIGH
+  - id: java-cipher-ecb
+    languages: [java]
+    severity: ERROR
+    message: Insecure Cipher transformation (DES/ECB/RC4). Use AES/GCM/NoPadding.
+    pattern-regex: "Cipher\\.getInstance\\(\\s*\"(?:DES|DESede|RC4|AES/ECB)"
+    metadata:
+      cwe: "CWE-327"
+      confidence: HIGH
+  - id: java-sql-concat
+    languages: [java]
+    severity: ERROR
+    message: SQL query built with string concatenation risks SQL injection. Use PreparedStatement.
+    pattern-regex: "(?i)(?:executeQuery|executeUpdate)\\s*\\(\\s*\"[^\"]*\\b(SELECT|INSERT|UPDATE|DELETE)\\b[^\"]*\"\\s*\\+"
+    metadata:
+      cwe: "CWE-89"
+      confidence: HIGH

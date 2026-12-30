@@ -1,0 +1,13 @@
+{
+  "language": "cpp",
+  "vulnerable_cases": [
+    {"id": "cpp-system", "file": "vulnerable/vuln.cpp", "line": 9, "cwe": "CWE-78"},
+    {"id": "cpp-strcpy", "file": "vulnerable/vuln.cpp", "line": 14, "cwe": "CWE-120"},
+    {"id": "cpp-fmt", "file": "vulnerable/vuln.cpp", "line": 20, "cwe": "CWE-134"},
+    {"id": "cpp-double-free", "file": "vulnerable/vuln.cpp", "line": 26, "cwe": "CWE-415"},
+    {"id": "cpp-sqli-concat", "file": "vulnerable/vuln.cpp", "line": 30, "cwe": "CWE-89"}
+  ],
+  "safe_files": [
+    "safe/safe.cpp"
+  ]
+}

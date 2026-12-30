@@ -1,0 +1,15 @@
+{
+  "language": "sql",
+  "vulnerable_cases": [
+    {"id": "sql-dyn-exec", "file": "vulnerable/vuln.sql", "line": 5, "cwe": "CWE-89"},
+    {"id": "sql-xp-cmdshell", "file": "vulnerable/vuln.sql", "line": 8, "cwe": "CWE-78"},
+    {"id": "sql-grant-public", "file": "vulnerable/vuln.sql", "line": 10, "cwe": "CWE-732"},
+    {"id": "sql-hardcoded-pw", "file": "vulnerable/vuln.sql", "line": 12, "cwe": "CWE-798"},
+    {"id": "sql-md5", "file": "vulnerable/vuln.sql", "line": 14, "cwe": "CWE-328"},
+    {"id": "sql-sec-definer", "file": "vulnerable/vuln.sql", "line": 20, "cwe": "CWE-426"},
+    {"id": "sql-delete-no-where", "file": "vulnerable/vuln.sql", "line": 22, "cwe": "CWE-284"}
+  ],
+  "safe_files": [
+    "safe/safe.sql"
+  ]
+}

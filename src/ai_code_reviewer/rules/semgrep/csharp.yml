@@ -1,0 +1,33 @@
+rules:
+  - id: csharp-binary-formatter
+    languages: [csharp]
+    severity: ERROR
+    message: BinaryFormatter is insecure and allows arbitrary code execution on deserialization.
+    pattern: new BinaryFormatter().Deserialize(...)
+    metadata:
+      cwe: "CWE-502"
+      confidence: HIGH
+  - id: csharp-sql-interpolated
+    languages: [csharp]
+    severity: ERROR
+    message: SQL query built with C# interpolated string risks SQL injection. Use parameterized SqlCommand.
+    pattern-regex: "(?i)(?:SqlCommand|FromSqlRaw|ExecuteSqlRaw)\\s*\\(\\s*\\$\"[^\"]*\\b(SELECT|INSERT|UPDATE|DELETE|DROP)\\b"
+    metadata:
+      cwe: "CWE-89"
+      confidence: HIGH
+  - id: csharp-weak-hash
+    languages: [csharp]
+    severity: WARNING
+    message: MD5/SHA1 are cryptographically weak. Use SHA256 or Argon2/PBKDF2 for passwords.
+    pattern-regex: "\\b(?:MD5|SHA1)\\.Create\\(\\)"
+    metadata:
+      cwe: "CWE-328"
+      confidence: HIGH
+  - id: csharp-process-start
+    languages: [csharp]
+    severity: ERROR
+    message: Process.Start() with dynamic input risks OS command injection.
+    pattern: Process.Start($CMD, ...)
+    metadata:
+      cwe: "CWE-78"
+      confidence: MEDIUM

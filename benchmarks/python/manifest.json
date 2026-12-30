@@ -1,0 +1,18 @@
+{
+  "language": "python",
+  "vulnerable_cases": [
+    {"id": "py-secret-openai", "file": "vulnerable/app_vuln.py", "line": 8, "cwe": "CWE-798", "cwe_aliases": ["CWE-259"]},
+    {"id": "py-sqli-fstring", "file": "vulnerable/app_vuln.py", "line": 14, "cwe": "CWE-89"},
+    {"id": "py-cmdi-shell", "file": "vulnerable/app_vuln.py", "line": 21, "cwe": "CWE-78"},
+    {"id": "py-eval", "file": "vulnerable/app_vuln.py", "line": 26, "cwe": "CWE-95", "cwe_aliases": ["CWE-94", "CWE-78"]},
+    {"id": "py-pickle", "file": "vulnerable/app_vuln.py", "line": 30, "cwe": "CWE-502"},
+    {"id": "py-yaml", "file": "vulnerable/app_vuln.py", "line": 34, "cwe": "CWE-502", "cwe_aliases": ["CWE-20"]},
+    {"id": "py-ssti", "file": "vulnerable/app_vuln.py", "line": 39, "cwe": "CWE-1336", "cwe_aliases": ["CWE-94", "CWE-79"]},
+    {"id": "py-path-traversal", "file": "vulnerable/app_vuln.py", "line": 44, "cwe": "CWE-22"},
+    {"id": "py-md5", "file": "vulnerable/app_vuln.py", "line": 48, "cwe": "CWE-328", "cwe_aliases": ["CWE-327"]},
+    {"id": "py-ssrf", "file": "vulnerable/app_vuln.py", "line": 54, "cwe": "CWE-918"}
+  ],
+  "safe_files": [
+    "safe/app_safe.py"
+  ]
+}

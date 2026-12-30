@@ -1,0 +1,74 @@
+name: AI Code Review
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Unit Tests & Benchmarks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies and optional static scanners
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,scanners]"
+
+      - name: Run unit tests
+        run: pytest -v
+
+      - name: Run labelled security benchmark
+        run: python benchmarks/evaluate.py --json-out reports/benchmark.json --md-out reports/benchmark.md
+
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-report
+          path: reports/
+
+  security-diff-review:
+    name: Diff Security Scan (Read-Only)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Checkout PR with full history for diff
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install AI Code Reviewer
+        run: |
+          pip install -e ".[scanners]"
+
+      - name: Scan pull request diff (never builds or runs PR code)
+        run: |
+          mkdir -p reports
+          ai-code-reviewer scan . \
+            --diff "origin/${{ github.base_ref }}...HEAD" \
+            --format both \
+            --output reports \
+            --min-severity medium
+
+      - name: Upload review report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai-code-review-report
+          path: reports/

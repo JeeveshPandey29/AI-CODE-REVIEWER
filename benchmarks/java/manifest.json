@@ -1,0 +1,18 @@
+{
+  "language": "java",
+  "vulnerable_cases": [
+    {"id": "java-secret-google", "file": "vulnerable/VulnController.java", "line": 10, "cwe": "CWE-798"},
+    {"id": "java-sqli", "file": "vulnerable/VulnController.java", "line": 15, "cwe": "CWE-89"},
+    {"id": "java-cmdi", "file": "vulnerable/VulnController.java", "line": 20, "cwe": "CWE-78"},
+    {"id": "java-deser", "file": "vulnerable/VulnController.java", "line": 25, "cwe": "CWE-502"},
+    {"id": "java-xxe", "file": "vulnerable/VulnController.java", "line": 29, "cwe": "CWE-611"},
+    {"id": "java-md5", "file": "vulnerable/VulnController.java", "line": 34, "cwe": "CWE-328", "cwe_aliases": ["CWE-327"]},
+    {"id": "java-ecb", "file": "vulnerable/VulnController.java", "line": 39, "cwe": "CWE-327"},
+    {"id": "java-path", "file": "vulnerable/VulnController.java", "line": 44, "cwe": "CWE-22"},
+    {"id": "java-ssrf", "file": "vulnerable/VulnController.java", "line": 49, "cwe": "CWE-918"},
+    {"id": "java-xss", "file": "vulnerable/VulnController.java", "line": 55, "cwe": "CWE-79"}
+  ],
+  "safe_files": [
+    "safe/SafeController.java"
+  ]
+}
